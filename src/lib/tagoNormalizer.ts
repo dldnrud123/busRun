@@ -12,20 +12,15 @@ import type { TagoResponse } from "@/types/bus";
 export function extractItems<TItem>(
   items: TagoResponse<TItem>["response"]["body"]["items"],
 ): TItem[] {
-  // 1. items가 falsy면 빈 배열 반환 
-  if (!items) {
-    return [];
-  }
-  // 2. items.item이 falsy면 빈 배열 반환   
-  else if (!items.item) {
-    return [];
-  }
+  // 1. items가 falsy면 빈 배열 반환
+  if (!items) return [];
+
+  // 2. items.item이 falsy면 빈 배열 반환
+  if (!items.item) return [];
+
   // 3. items.item이 배열이면 그대로 반환
-  else if (Array.isArray(items.item)) {
-    return items.item;
-  }
+  if (Array.isArray(items.item)) return items.item;
+
   // 4. 아니면(객체 1개) 배열로 감싸서 반환
-  else {
-    return [items.item];
-  }
+  return [items.item];
 }
