@@ -62,7 +62,8 @@ function detectTagoXmlError(text: string): ApiError | null {
     "UNKNOWN";
 
   const upstreamMessage =
-    text.match(/<returnAuthMsg>([^<]*)<\/returnAuthMsg>/)?.[1] ?? "UNKNOWN";
+    text.match(/<returnAuthMsg>([^<]*)<\/returnAuthMsg>/)?.[1] ??
+    "TAGO XML 오류";
 
   // 3. mapTagoErrorCode로 ApiError 구성 (upstreamCode 포함)
   return {
@@ -72,4 +73,69 @@ function detectTagoXmlError(text: string): ApiError | null {
   };
 }
 
+// null이 아닌 object인지 확인 -> 속성을 꺼낼 수 있는 상자로 좁혀줌
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
 
+// TAGO JSON 응답 모양인지 최소 검증 (items 내부 TItem 모양은 검증 안 함)
+function isTagoResponse<TItem>(value: unknown): value is TagoResponse<TItem> {
+  if (!isRecord(value)) return false;
+
+  const response = value.response;
+
+  if (!isRecord(response)) return false;
+
+  const header = response.header;
+  const body = response.body;
+
+  if (!isRecord(header)) return false;
+  if (!isRecord(body)) return false;
+  if (typeof header.resultCode !== "string") return false;
+
+  return true;
+}
+
+// 진입점: route는 이것만 호출
+export function parseTagoResponse<TItem>(text: string): NormalizeResult<TItem> {
+  const xmlError = detectTagoXmlError(text);
+
+  // 1. XML 에러면 -> return 실패
+  if (xmlError) return { ok: false, error: xmlError };
+
+  // 2. 파싱 실패면 -> return 실패
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      error: { code: "UPSTREAM_ERROR", message: "TAGO 응답 JSON 파싱 실패" },
+    };
+  }
+
+  // 3. 형식 이상하면 -> return 실패
+  if (!isTagoResponse<TItem>(parsed)) {
+    return {
+      ok: false,
+      error: { code: "UPSTREAM_ERROR", message: "TAGO 응답 형식오류" },
+    };
+  }
+
+  // 4. resultCode != "00"이면 -> return 실패
+  const parsedHeader = parsed.response.header;
+  if (parsedHeader.resultCode !== "00") {
+    return {
+      ok: false,
+      error: {
+        code: mapTagoErrorCode(parsedHeader.resultCode),
+        message: parsedHeader.resultMsg,
+        upstreamCode: parsedHeader.resultCode,
+      },
+    };
+  }
+
+  // 5. 여기까지 왔으면 -> return 성공
+  return { ok: true, items: extractItems(parsed.response.body.items) };
+}
