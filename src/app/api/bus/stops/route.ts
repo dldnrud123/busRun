@@ -78,7 +78,6 @@ export async function GET(request: NextRequest): Promise<Response> {
       message: isTimeout ? "TAGO 호출시간 초과" : "TAGO 호출 실패",
     });
   }
-
   const result = parseTagoResponse<TagoRawStop>(text);
   if (!result.ok) {
     return errorResponse(result.error);
