@@ -1,6 +1,13 @@
 // 파일 역할: TAGO 원본 응답 -> 앱 DTO 변환 (BFF 전용)
 
-import type { TagoResponse, ApiError, ApiErrorCode } from "@/types/bus";
+import type {
+  TagoResponse,
+  TagoRawStop,
+  BusStop,
+  CityCode,
+  ApiError,
+  ApiErrorCode,
+} from "@/types/bus";
 
 /**
  * TAGO body.items를 항상 배열로 정규화한다.
@@ -136,6 +143,17 @@ export function parseTagoResponse<TItem>(text: string): NormalizeResult<TItem> {
     };
   }
 
-  // 5. 여기까지 왔으면 -> return 성공
+
   return { ok: true, items: extractItems(parsed.response.body.items) };
+}
+
+// TAGO 원본 정류장 -> 앱 DTO 
+export function toBusStop(raw: TagoRawStop, cityCode: CityCode): BusStop {
+
+  return {
+    cityCode: cityCode,
+    nodeId: raw.nodeid,
+    nodeName: raw.nodenm,
+    nodeNo: raw.nodeno !== undefined ? String(raw.nodeno) : undefined,
+  };
 }
