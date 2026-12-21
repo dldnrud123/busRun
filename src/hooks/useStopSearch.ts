@@ -1,7 +1,7 @@
 import { fetchStops } from "@/lib/busApi";
 import { stopKeys } from "@/lib/queryKeys";
 import type { CityCode } from "@/types/bus";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 const MIN_KEYWORD_LENGTH = 2;
 const STOP_SEARCH_STALE_TIME = 30 * 60 * 1000;
@@ -14,5 +14,6 @@ export function useStopSearch(cityCode: CityCode, keyword: string) {
     queryFn: ({ signal }) => fetchStops(cityCode, trimmedKeyword, signal),
     enabled,
     staleTime: STOP_SEARCH_STALE_TIME,
+    placeholderData: keepPreviousData,
   });
 }
