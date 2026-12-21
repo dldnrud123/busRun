@@ -9,6 +9,8 @@ import type {
   ApiErrorCode,
 } from "@/types/bus";
 
+import { isRecord } from "./typeGuards";
+
 /**
  * TAGO body.items를 항상 배열로 정규화한다.
  * - 0건: ""            -> []
@@ -78,11 +80,6 @@ function detectTagoXmlError(text: string): ApiError | null {
     message: upstreamMessage,
     upstreamCode: upstreamCode,
   };
-}
-
-// null이 아닌 object인지 확인 -> 속성을 꺼낼 수 있는 상자로 좁혀줌
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }
 
 // TAGO JSON 응답 모양인지 최소 검증 (items 내부 TItem 모양은 검증 안 함)
