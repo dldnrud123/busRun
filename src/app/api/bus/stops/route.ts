@@ -3,7 +3,6 @@
 import type { NextRequest } from "next/server";
 
 import type {
-  CityCode,
   ApiErrorCode,
   ApiError,
   TagoRawStop,
@@ -13,13 +12,9 @@ import type {
 
 import { fetchTagoText } from "@/lib/tagoClient";
 import { parseTagoResponse, toBusStop } from "@/lib/tagoNormalizer";
+import { isCityCode } from "@/lib/typeGuards";
 
 const STOPS_PAGE_SIZE = "30"; // 매직 넘버 방지
-
-// "21" | "26"인지 검사하는 타입 가드
-function isCityCode(value: string | null): value is CityCode {
-  return value === "21" || value === "26";
-}
 
 // ApiErrorCode -> HTTP status
 function toHttpStatus(code: ApiErrorCode): number {
