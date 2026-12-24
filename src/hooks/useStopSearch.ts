@@ -4,7 +4,7 @@ import type { CityCode } from "@/types/bus";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 const MIN_KEYWORD_LENGTH = 2;
-const STOP_SEARCH_STALE_TIME = 30 * 60 * 1000;
+const STOP_SEARCH_STALE_TIME = 60 * 60 * 1000;
 
 export function useStopSearch(cityCode: CityCode, keyword: string) {
   const trimmedKeyword = keyword.trim();
@@ -15,5 +15,6 @@ export function useStopSearch(cityCode: CityCode, keyword: string) {
     enabled,
     staleTime: STOP_SEARCH_STALE_TIME,
     placeholderData: keepPreviousData,
+    gcTime: 60 * 60 * 1000,
   });
 }
