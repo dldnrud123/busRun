@@ -88,3 +88,10 @@ export type ApiResponse<T> = ApiSuccess<T> | ApiFailure;
 export type StopsResponse = ApiResponse<BusStop[]>;
 
 export type ArrivalsResponse = ApiResponse<GroupedBusArrival[]>;
+
+
+// 5. 클라이언트 저장 (localStorage)
+export interface FavoriteStop extends BusStop{
+  alias?: string
+  createdAt: number   // Date.now(), 등록순 정렬 기준
+}
