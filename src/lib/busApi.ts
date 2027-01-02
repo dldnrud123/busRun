@@ -3,8 +3,10 @@
 import type {
   ApiError,
   ApiErrorCode,
+  ArrivalsResponse,
   BusStop,
   CityCode,
+  GroupedBusArrival,
   StopsResponse,
 } from "@/types/bus";
 
@@ -29,6 +31,35 @@ export async function fetchStops(
   let body: StopsResponse;
   try {
     const res = await fetch(`/api/bus/stops?${searchParams}`, { signal });
+    body = await res.json();
+  } catch (e) {
+    const isAborted = e instanceof Error && e.name === "AbortError";
+    if (isAborted) {
+      throw e;
+    } else {
+      throw new BusApiError({
+        code: "UPSTREAM_ERROR",
+        message: "서버 응답을 받지 못했습니다",
+      });
+    }
+  }
+
+  if (body.ok === false) throw new BusApiError(body.error);
+  return body.data;
+}
+
+export async function fetchArrivals(
+  cityCode: CityCode,
+  nodeId: string,
+  signal: AbortSignal,
+): Promise<GroupedBusArrival[]> {
+  const searchParams = new URLSearchParams({ cityCode, nodeId });
+
+  let body: ArrivalsResponse;
+  try {
+    const res = await fetch(`/api/bus/arrivals?${searchParams}`, {
+      signal,
+    });
     body = await res.json();
   } catch (e) {
     const isAborted = e instanceof Error && e.name === "AbortError";
