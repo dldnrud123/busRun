@@ -3,48 +3,16 @@
 import type { NextRequest } from "next/server";
 
 import type {
-  ApiErrorCode,
-  ApiError,
   TagoRawStop,
   StopsResponse,
-  ApiFailure,
 } from "@/types/bus";
 
 import { fetchTagoText } from "@/lib/tagoClient";
 import { parseTagoResponse, toBusStop } from "@/lib/tagoNormalizer";
 import { isCityCode } from "@/lib/typeGuards";
+import { errorResponse } from "@/lib/apiResponse";
 
 const STOPS_PAGE_SIZE = "30"; // 매직 넘버 방지
-
-// ApiErrorCode -> HTTP status
-function toHttpStatus(code: ApiErrorCode): number {
-  switch (code) {
-    case "INVALID_PARAMS":
-      return 400;
-
-    case "QUOTA_EXCEEDED":
-      return 429;
-
-    case "SERVICE_KEY_ERROR":
-      return 500;
-
-    case "UPSTREAM_ERROR":
-      return 502;
-
-    case "UPSTREAM_TIMEOUT":
-      return 504;
-  }
-}
-
-// 실패 응답 공통 생성 (status는 error.code로 결정)
-function errorResponse(error: ApiError): Response {
-  const body: ApiFailure = {
-    ok: false,
-    error: error,
-  };
-
-  return Response.json(body, { status: toHttpStatus(error.code) });
-}
 
 export async function GET(request: NextRequest): Promise<Response> {
   const searchParams = request.nextUrl.searchParams;
