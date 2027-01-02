@@ -7,6 +7,9 @@ import type {
   CityCode,
   ApiError,
   ApiErrorCode,
+  TagoRawArrival,
+  GroupedBusArrival,
+  BusArrival,
 } from "@/types/bus";
 
 import { isRecord } from "./typeGuards";
@@ -140,17 +143,50 @@ export function parseTagoResponse<TItem>(text: string): NormalizeResult<TItem> {
     };
   }
 
-
   return { ok: true, items: extractItems(parsed.response.body.items) };
 }
 
-// TAGO 원본 정류장 -> 앱 DTO 
+// TAGO 원본 정류장 -> 앱 DTO
 export function toBusStop(raw: TagoRawStop, cityCode: CityCode): BusStop {
-
   return {
     cityCode: cityCode,
     nodeId: raw.nodeid,
     nodeName: raw.nodenm,
     nodeNo: raw.nodeno !== undefined ? String(raw.nodeno) : undefined,
   };
+}
+
+export function groupArrivals(raws: TagoRawArrival[]): GroupedBusArrival[] {
+
+  const sortedRaws: TagoRawArrival[] = [...raws];
+  sortedRaws.sort((a, b) => a.arrtime - b.arrtime);
+
+  const groupedBusArrivalMap = new Map<string, GroupedBusArrival>();
+
+  for (const raw of sortedRaws) {
+    const busArrival: BusArrival = {
+      arrTimeSec: raw.arrtime,
+      prevStationCnt: raw.arrprevstationcnt,
+      vehicleType: raw.vehicletp,
+    };
+
+    const group = groupedBusArrivalMap.get(raw.routeid);
+
+    if (group) {
+      group.arrivals.push(busArrival);
+    } else {
+      const groupBusArrival: GroupedBusArrival = {
+        routeId: raw.routeid,
+        routeNo: String(raw.routeno),
+        routeType: raw.routetp,
+        arrivals: [busArrival],
+      };
+      groupedBusArrivalMap.set(raw.routeid, groupBusArrival);
+    }
+  }
+
+  const groupedBusArrivals: GroupedBusArrival[] = [];
+  groupedBusArrivalMap.forEach((item) => groupedBusArrivals.push(item));
+
+  return groupedBusArrivals;
 }
